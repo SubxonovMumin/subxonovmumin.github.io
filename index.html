@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Friend</title>
+<meta name="description" content="Ingliz tilida suhbatlashib o'rganish uchun do'st-ilova. Muallif: M.Subxonov">
+<meta name="author" content="M.Subxonov">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Friend">
+<meta name="theme-color" content="#ff6b4a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, patient, a friend not a teacher
+   IDEA: an evening chat with a friend; his notes in the margin fix your English
+   PICTURE: the conversation itself, big bubbles and a large mic button
+   COLOUR and TYPE: white / ink #14213d / coral #ff6b4a / soft blue #e8eefc; Nunito
+   LAYOUT: header with level switch, chat fills the screen, composer pinned to the bottom */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#14213d,#eef1f8);--mute:light-dark(#5b6683,#9aa5c0);
+--me:light-dark(#14213d,#2a3b66);--meInk:#fff;--him:light-dark(#e8eefc,#1b2338);
+--acc:#ff6b4a;--fix:light-dark(#fff3ef,#2a1a17);--fixLine:light-dark(#ffd2c6,#5a2e25);--ok:light-dark(#1d7a4f,#5fd39b);
+--line:light-dark(#e3e7f1,#253050)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:12px max(4vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.av{width:56px;height:56px;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;flex:none}
+.face{width:100%;height:100%;display:block;border-radius:50%;overflow:hidden}
+.face .head{transform-box:view-box;transform-origin:50% 95%;animation:bob 5s ease-in-out infinite}
+.face .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.face .mouthO{transform-box:fill-box;transform-origin:50% 30%;opacity:0}
+.face .brow{transition:transform .25s}
+body.talk .face .smile{opacity:0}
+body.talk .face .mouthO{opacity:1;animation:talk var(--ms,.24s) ease-in-out infinite alternate}
+body.talk .face .head{animation:bob 1.6s ease-in-out infinite}
+body.listen .face .brow{transform:translateY(-2.5px)}
+body.listen .face .head{animation:nod 2.4s ease-in-out infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+@keyframes bob{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(1.6deg) translateY(.6px)}}
+@keyframes nod{0%,100%{transform:rotate(0)}30%{transform:rotate(-2deg) translateY(1px)}60%{transform:rotate(1deg)}}
+@keyframes talk{0%{transform:scaleY(.2) scaleX(1)}50%{transform:scaleY(.75) scaleX(.9)}100%{transform:scaleY(1) scaleX(1.05)}}
+@media(prefers-reduced-motion:reduce){.face .head,.face .eye{animation:none!important}}
+.who{cursor:pointer}
+.welcome .bigAv{width:130px;height:130px;margin:0 auto}
+#charP{max-width:760px;width:calc(100% - 28px);margin:12px auto;padding:16px;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:10px}
+#charP h3{margin:0}
+#charP small{color:var(--mute);font-size:13px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.cc{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:18px;padding:12px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 14px Nunito,sans-serif}
+.cc[aria-pressed=true]{border-color:var(--acc)}
+.cc .ca{width:72px;height:72px}
+.cc b{font-size:17px}
+.cc small{color:var(--mute)}
+#charP select{font:16px Nunito,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px;flex:1}
+.who{flex:1}
+.who b{display:block;font-size:18px;line-height:1.1}
+.who small{color:var(--mute);font-size:13px}
+.lv{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lv button{border:0;background:none;color:var(--ink);font:800 14px Nunito,sans-serif;padding:0 10px;height:36px;border-radius:999px;cursor:pointer}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;gap:6px;width:100%;justify-content:flex-end;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;color:var(--ink);font:600 14px Nunito,sans-serif;border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+main{flex:1;overflow-y:auto;padding:18px max(4vw,14px) 8px;display:flex;flex-direction:column;gap:10px}
+.wrap{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:12px 16px;border-radius:20px;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--me);color:var(--meInk);border-bottom-right-radius:6px}
+.him{align-self:flex-start;background:var(--him);border-bottom-left-radius:6px}
+.him .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.mini{border:0;background:none;color:var(--mute);font:700 13px Nunito,sans-serif;padding:6px 0;cursor:pointer;min-height:32px}
+.uz{margin-top:6px;color:var(--mute);font-size:15px;font-style:italic}
+.fix{align-self:flex-end;max-width:85%;background:var(--fix);border:1px solid var(--fixLine);border-radius:16px;padding:12px 14px;font-size:15px}
+.fix h4{margin:0 0 6px;font-size:14px;color:var(--acc)}
+.fix .item{padding:6px 0;border-top:1px dashed var(--fixLine)}
+.fix .item:first-of-type{border-top:0}
+.fix s{color:var(--mute)}
+.fix .r{color:var(--ok);font-weight:800}
+.fix .full{margin-top:8px;padding-top:8px;border-top:1px solid var(--fixLine)}
+.good{align-self:flex-end;color:var(--ok);font-weight:700;font-size:14px}
+.typing{align-self:flex-start;color:var(--mute);font-size:15px}
+.welcome{margin:0 auto;text-align:center;max-width:460px;padding:20px 0}
+.welcome h1{font-size:clamp(28px,6vw,40px);line-height:1.1;margin:12px 0 8px;text-wrap:balance}
+.welcome p{color:var(--mute);margin:0 0 18px}
+.big{background:var(--acc);color:#fff;border:0;border-radius:999px;font:800 18px Nunito,sans-serif;padding:0 28px;min-height:54px;cursor:pointer}
+.topics{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.note{font-size:13px;color:var(--mute);text-align:center}
+footer{border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom))}
+form{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:12px 16px;font:16px/1.4 Nunito,sans-serif;max-height:140px;min-height:48px}
+textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.round{width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;flex:none}
+#mic{background:var(--acc);color:#fff}
+#mic.on{animation:pulse 1.2s infinite}
+#send{background:var(--ink);color:var(--bg)}
+#send:disabled{opacity:.4}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,107,74,.6)}100%{box-shadow:0 0 0 16px rgba(255,107,74,0)}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:3px solid var(--acc)}}
+#status{max-width:760px;margin:0 auto 6px;font-size:13px;color:var(--mute);min-height:18px}
+@media(min-width:700px){.tools{width:auto}}
+@media(max-width:600px){.lv{order:3;width:100%}.lv button{flex:1}.tools{order:4;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:2px}.chip{flex:none}}
+#hfp{max-width:760px;margin:0 auto 10px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:var(--him);flex-wrap:wrap}
+#hfp[hidden]{display:none}
+.hfAv{width:104px;height:104px;flex:none;border-radius:50%}
+#hfp[data-m=listen] .hfAv{animation:pulse 1.2s infinite}
+.hfTxt{flex:1}.hfTxt b{display:block;font-size:18px}.hfTxt small{color:var(--mute);font-size:14px}
+
+.hint{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:15px}
+#settings{max-width:760px;width:calc(100% - 28px);margin:12px auto;padding:16px;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:8px}
+#settings[hidden]{display:none}
+#settings h3{margin:0 0 4px}
+#settings label{font-weight:800;font-size:14px;margin-top:6px}
+#settings input,#settings select{font:16px Nunito,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+#settings small,#setMsg{color:var(--mute);font-size:13px;margin:0}
+#settings a{color:var(--acc)}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mrow select{flex:1}
+#hfBtn[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+[hidden]{display:none!important}
+#aboutP{max-width:760px;width:calc(100% - 28px);margin:12px auto;padding:20px 16px;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+#aboutP img{width:96px;height:96px;border-radius:22px}
+#aboutP h3{margin:4px 0 0;font-size:22px}
+#aboutP p{margin:0;font-size:15px}
+#aboutP .mute{color:var(--mute);font-size:13px}
+.tg{display:inline-flex;align-items:center;gap:8px;background:#229ED9;color:#fff;text-decoration:none;font:800 16px Nunito,sans-serif;border-radius:999px;padding:0 20px;min-height:46px}
+.credit{margin-top:14px;font-size:13px;color:var(--mute)}
+.credit a{color:var(--acc);font-weight:700;text-decoration:none}
+.mem{align-self:flex-end;max-width:85%;color:var(--mute);font-size:13px;text-align:right}
+#memP{max-width:760px;width:calc(100% - 28px);margin:12px auto;padding:16px;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto}
+#memP h3{margin:0}
+#memP small{color:var(--mute);font-size:13px}
+#memP input{flex:1;font:16px Nunito,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+#memL{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#memL li{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--him);border-radius:12px;font-size:15px}
+#memL li span{flex:1}
+#memL li button{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;min-width:36px;min-height:36px}
+#memL .empty{background:none;color:var(--mute)}
+.spd{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:0 12px;min-height:38px;font:600 14px Nunito,sans-serif;flex:none}
+.spd input{width:110px;accent-color:var(--acc)}
+.spd output{min-width:44px;font-weight:800}
+.teach{align-self:flex-start;max-width:85%;background:var(--bg);border:2px solid var(--acc);border-radius:16px;padding:12px 14px}
+.teach .tq{color:var(--mute);font-size:15px}
+.teach .te{font-size:20px;font-weight:800;margin:4px 0;overflow-wrap:anywhere}
+.teach .ta,.teach .tn{font-size:15px;margin-top:4px}
+.teach .row{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap}
+#langB{width:48px;height:48px;background:var(--him);color:var(--ink);font:800 15px Nunito,sans-serif}
+#langB[aria-pressed=true]{background:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <button type="button" class="av" id="avB" aria-label="Suhbatdoshni tanlash"></button>
+  <div class="who" id="whoB"><b id="whoN">Sam</b><small id="sub">Ingliz tilidagi do'stingiz</small></div>
+  <div class="lv" role="group" aria-label="Daraja">
+    <button data-l="A0">0</button><button data-l="A1">A1</button><button data-l="A2">A2</button><button data-l="B1">B1</button><button data-l="B2">B2</button><button data-l="C1">C1</button>
+  </div>
+  <div class="tools">
+    <button class="chip" id="voiceT" aria-pressed="true">🔊 Ovozli javob</button>
+    <label class="spd" title="Ovoz tezligi">🐢<input type="range" id="rateR" min="0.4" max="1.3" step="0.05" aria-label="Ovoz tezligi"><output id="rateO">0.70x</output></label>
+    <button class="chip" id="trT" aria-pressed="true">🇺🇿 Tarjima yoqiq</button>
+    <button class="chip" id="hfBtn" hidden>🎧 Qo'lsiz rejim</button>
+    <button class="chip" id="charB">👥 Suhbatdosh</button>
+    <button class="chip" id="memB">🧠 Xotira</button>
+    <button class="chip" id="newC">Yangi suhbat</button>
+    <button class="chip" id="setB">⚙️ Sozlamalar</button>
+    <button class="chip" id="aboutB">ℹ️ Ilova haqida</button>
+    <button class="chip" id="instB" hidden>📲 O'rnatish</button>
+  </div>
+</header>
+
+<section id="settings" hidden>
+  <h3>⚙️ Gemini sozlamalari</h3>
+  <label for="keyI">Gemini API kaliti</label>
+  <input id="keyI" type="password" autocomplete="off" placeholder="AIza…">
+  <small>Kalit faqat shu telefonda saqlanadi. Yangi kalit: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></small>
+  <label for="modelS">Model</label>
+  <div class="mrow"><select id="modelS"></select><button type="button" class="chip" id="loadM">Ro'yxatni yangilash</button></div>
+  <div class="mrow"><button type="button" class="big" id="saveS">Saqlash</button><button type="button" class="chip" id="closeS">Yopish</button></div>
+  <p id="setMsg"></p>
+  <div class="mrow"><button type="button" class="chip" id="wipeAll">🗑 Barcha ma'lumotlarni o'chirish (kalit, suhbat, xotira)</button></div>
+</section>
+<section id="aboutP" hidden>
+  <img src="icon-192.png" alt="English Friend logotipi">
+  <h3>English Friend</h3>
+  <p class="mute">Versiya 1.0</p>
+  <p>Ingliz tilida jonli suhbat orqali o'rganish uchun do'st-ilova: 4 ta suhbatdosh, xatolarni o'zbekcha tushuntirish, ovozli va qo'lsiz rejim.</p>
+  <p style="margin-top:6px"><b>Muallif va loyiha yaratuvchisi:</b><br><span style="font-size:20px;font-weight:800">M.Subxonov</span></p>
+  <a class="tg" href="https://t.me/SUBXONOV_MUMIN" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.3 13.2l-4.8-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram: @SUBXONOV_MUMIN</a>
+  <p class="mute" style="margin-top:8px">🔒 Ma'lumotlaringiz (xotira, suhbatlar, API kalit) faqat sizning telefoningizda saqlanadi va muallifga yuborilmaydi. Har bir foydalanuvchi o'z Gemini kalitidan foydalanadi. Xabarlaringiz javob olish uchun faqat Google Gemini'ga boradi.</p>
+  <p class="mute">© 2026 M.Subxonov. Barcha huquqlar himoyalangan.</p>
+  <button type="button" class="chip" id="aboutClose">Yopish</button>
+</section>
+<section id="charP" hidden>
+  <h3>👥 Kim bilan gaplashasiz?</h3>
+  <small>Har bir suhbatdoshning o'z ovozi, xarakteri va talaffuzi bor (Amerika yoki Angliya). Yigit va qiz bilan navbatma-navbat gaplashib ko'ring.</small>
+  <div class="cgrid" id="cgrid"></div>
+  <label for="voiceS" style="font-weight:800;font-size:14px">Ovoz</label>
+  <div class="mrow"><select id="voiceS"></select><button type="button" class="chip" id="voiceTest">🔊 Sinash</button></div>
+  <small id="voiceNote"></small>
+  <div class="mrow"><button type="button" class="chip" id="charClose">Yopish</button></div>
+</section>
+<section id="memP" hidden>
+  <h3>🧠 Suhbatdoshlaringiz siz haqingizda biladigan narsalar</h3>
+  <small>Bu xotira hamma suhbatdoshlar uchun umumiy. Ular bularni suhbatdan o'zi yig'adi va shular asosida savol beradi: ishingiz, oilangiz, rejalaringiz haqida. "Yangi suhbat" bosilganda ham o'chmaydi. Keraksizini ✕ bilan o'chiring yoki o'zingiz qo'shing (inglizcha yoki o'zbekcha).</small>
+  <small>🔒 Bu yerga va suhbatga parol, pasport, karta raqami, aniq manzil, maosh va ishxonangizga oid ichki ma'lumotlarni yozmang.</small>
+  <ul id="memL"></ul>
+  <div class="mrow"><input id="memI" placeholder="Masalan: I have two kids; I like football" aria-label="Yangi ma'lumot"><button type="button" class="chip" id="memAdd">Qo'shish</button></div>
+  <div class="mrow"><button type="button" class="chip" id="memClr">Hammasini o'chirish</button><button type="button" class="chip" id="memClose">Yopish</button></div>
+</section>
+<main id="chat"><div class="wrap" id="list">
+  <div class="welcome" id="welcome">
+    <div class="bigAv" id="welAv"></div>
+    <h1 id="welH">Hi! Men Sam, sizning ingliz tilidagi do'stingizman</h1>
+    <p>Men bilan inglizcha gaplashing: gapiring yoki yozing. Men sizga do'stdek javob beraman, savol beraman va xatolaringizni o'zbek tilida tushuntirib tuzataman. Inglizchasini bilmagan gapingizni o'zbekcha ayting yoki yozing: qanday aytilishini o'rgataman.</p>
+    <button class="big" id="start">Suhbatni boshlash</button>
+    <div class="topics" id="topics"></div>
+    <p class="note" style="margin-top:14px">Darajani yuqoridan tanlaysiz: 0 = boshlang'ich (noldan), keyin A1, A2, B1, B2.</p>
+    <p class="credit">Yaratuvchi: <b>M.Subxonov</b> · <a href="https://t.me/SUBXONOV_MUMIN" target="_blank" rel="noopener">Telegram</a></p>
+  </div>
+</div></main>
+
+<footer>
+  <div id="hfp" hidden>
+    <div class="hfAv" id="hfAv"></div>
+    <div class="hfTxt"><b id="hfState">Tinglayapman…</b><small id="hfHint">Gapiring, to'xtasangiz o'zi yuboradi</small></div>
+    <button type="button" class="chip" id="hfGo" hidden>Davom etish</button>
+    <button type="button" class="chip" id="hfUz">🇺🇿 O'zbekcha so'rash</button>
+    <button type="button" class="chip" id="hfEnd">Tugatish</button>
+  </div>
+  <div id="status" aria-live="polite"></div>
+  <form id="f">
+    <textarea id="t" rows="1" placeholder="Write in English…" aria-label="Xabar"></textarea>
+    <button type="button" class="round" id="langB" aria-pressed="false" aria-label="Mikrofon tili: inglizcha" title="Mikrofon tili (UZ = o'zbekcha so'rash)" hidden>EN</button>
+    <button type="button" class="round" id="mic" aria-label="Gapirish" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="round" id="send" aria-label="Yuborish"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const list = $('list'), chat = $('chat'), t = $('t'), st = $('status');
+const TOPICS = [['O\'zimni tanishtirish','introducing myself: name, age, city, job'],['Kundalik ishlarim','my daily routine'],['Kunim qanday o\'tdi','my day'],['Oilam','my family'],['Ishim','my job'],['Sevimli ovqat','food'],['Sayohat','travel'],['IELTS Speaking','IELTS speaking part 1 practice']];
+const LEVELS = {
+  A0:'ABSOLUTE BEGINNER (starter, below A1): the learner knows almost no English. Use only the most basic words, sentences of 3-6 words, present simple, "I am / I have / I like". Teach step by step through tiny talks: introducing yourself (name, age, city, family, job), then daily routine (wake up, eat, go to work, sleep), numbers, time, food. Ask very easy questions with an obvious answer. Be extra patient and encouraging.',
+  A1:'A1: basic words, short simple sentences, present simple and can/like/want, everyday topics: self, family, daily routine, food, shopping. Ask easy questions.',
+  A2:'A2: very simple words, short present/past sentences, speak slowly and clearly.',
+  B1:'B1: everyday vocabulary, clear sentences of 1-3 clauses, common phrasal verbs, avoid idioms or explain them.',
+  B2:'B2: natural conversational English, some idioms and richer vocabulary, opinions and reasons, IELTS band 6-6.5 style.',
+  C1:'C1: fully natural, nuanced vocabulary and idioms, IELTS band 7+ style, push the learner with deeper questions.'
+};
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* speech speed: one slider for everything (1.0 = normal, 0.5 = twice as slow) */
+let rate = store.get('ef_rate',0.7);
+function setRate(v){rate=Math.round(Math.min(1.3,Math.max(0.4,v))*100)/100;store.set('ef_rate',rate);$('rateR').value=rate;$('rateO').textContent=rate.toFixed(2)+'x';}
+function rateOf(x){ if(x.r) return x.r; if(x.lang==='en') return x.slow?Math.max(.4,rate*.85):rate; return Math.min(1,rate+.25); }
+$('rateR').oninput=e=>setRate(+e.target.value);
+$('rateR').onchange=()=>{stopSpeak();webSpeakSeq([{text:'Hi! This is my speaking speed now.',lang:'en'}]);};
+setRate(rate);
+
+let level = store.get('ef_level','B1');
+let voiceOn = store.get('ef_voice',true);
+let hist = store.get('ef_hist',[]);   // {role, content, data?}
+let topic = '';
+let sample = null, tts = null, dict = null, busy = false, listening = false, autoSend = false;
+let micLang = 'en';   // 'uz' = next spoken/typed message is an Uzbek "how do I say this?" question
+
+/* ===== characters (friends to talk to) ===== */
+const CHARS={
+  sam :{name:'Sam', g:'m',acc:'US',bg:'#ff6b4a',skin:'#f1c7a3',hair:'#4a2e1f',shirt:'#14213d',style:'short',desc:'Yigit · Amerika',bio:'a 28-year-old guy from Chicago who works in IT and loves basketball, coffee and road trips'},
+  emma:{name:'Emma',g:'f',acc:'GB',bg:'#7c5cff',skin:'#f6d3b8',hair:'#c98b3a',shirt:'#ff6b9a',style:'long',desc:'Qiz · Angliya',bio:'a 26-year-old woman from London, a primary school teacher who loves books, baking and her cat'},
+  jack:{name:'Jack',g:'m',acc:'GB',bg:'#1d9a6c',skin:'#e0ac82',hair:'#1f1f1f',shirt:'#f2b632',style:'beard',desc:'Yigit · Angliya',bio:'a 33-year-old dad of two from Manchester, an engineer who loves football and cooking'},
+  mia :{name:'Mia', g:'f',acc:'US',bg:'#2f8fe0',skin:'#c68b62',hair:'#2a1a12',shirt:'#ffd166',style:'bun',desc:'Qiz · Amerika',bio:'a 29-year-old woman from California, a nurse who loves hiking, music and travel'}
+};
+let charId=store.get('ef_char','sam');if(!CHARS[charId])charId='sam';
+const C=()=>CHARS[charId];
+function faceSVG(c){
+  const hairBack=c.style==='long'?`<path d="M24 46 Q22 16 50 16 Q78 16 76 46 L80 92 Q50 100 20 92Z" fill="${c.hair}"/>`:'';
+  const bun=c.style==='bun'?`<circle cx="50" cy="15" r="9" fill="${c.hair}"/>`:'';
+  const hairFront=c.g==='f'
+    ?`<path d="M27 48 Q24 20 50 20 Q76 20 73 48 Q70 34 60 30 Q52 38 34 36 Q29 40 27 48Z" fill="${c.hair}"/>`
+    :`<path d="M27 45 Q25 18 50 19 Q75 18 73 45 Q71 32 62 29 Q50 33 38 29 Q30 32 27 45Z" fill="${c.hair}"/>`;
+  const beard=c.style==='beard'?`<path d="M30 52 Q31 75 50 76 Q69 75 70 52 Q66 66 50 67 Q34 66 30 52Z" fill="${c.hair}" opacity=".85"/>`:'';
+  const lash=c.g==='f'?`<path d="M37 47.5l-2-1.5M63 47.5l2-1.5" stroke="#14213d" stroke-width="1.2" stroke-linecap="round"/>`:'';
+  const lips=c.g==='f'?'#c94c5c':'#8a4b3c';
+  return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${c.bg}"/>
+  <g class="head">${hairBack}${bun}
+   <path d="M16 104 Q18 80 50 78 Q82 80 84 104Z" fill="${c.shirt}"/>
+   <rect x="43" y="66" width="14" height="14" rx="5" fill="${c.skin}"/>
+   <circle cx="27.5" cy="51" r="4.5" fill="${c.skin}"/><circle cx="72.5" cy="51" r="4.5" fill="${c.skin}"/>
+   <ellipse cx="50" cy="49" rx="22.5" ry="25" fill="${c.skin}"/>
+   ${beard}${hairFront}
+   <path class="brow" d="M36 42.5 Q41 40 45 42M55 42 Q59 40 64 42.5" stroke="${c.hair}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+   <ellipse class="eye" cx="41" cy="50" rx="2.7" ry="3.3" fill="#14213d"/><ellipse class="eye" cx="59" cy="50" rx="2.7" ry="3.3" fill="#14213d"/>
+   ${lash}
+   <circle cx="35" cy="58" r="3.6" fill="#ff7a7a" opacity=".28"/><circle cx="65" cy="58" r="3.6" fill="#ff7a7a" opacity=".28"/>
+   <path d="M50 52 Q48 57 50.5 58" stroke="#00000040" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+   <path class="smile" d="M43.5 63 Q50 68 56.5 63" stroke="${lips}" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+   <g class="mouthO"><ellipse cx="50" cy="64" rx="5.2" ry="4.2" fill="#6b1f2a"/><ellipse cx="50" cy="66.3" rx="3" ry="1.6" fill="#ff8b8b"/></g>
+  </g></svg>`;
+}
+/* voices: pick a male/female English voice; fall back to pitch if the device doesn't say which is which */
+const FEM=/female|woman|zira|aria|jenny|samantha|karen|moira|tessa|serena|susan|hazel|libby|sonia|emma|ava\b|allison|victoria|fiona|kate|michelle|natasha|clara|amy|joanna|salli|kimberly|ivy|kendra|google us english|x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg)/i;
+const MAL=/\bmale\b|david|mark|guy|daniel|alex\b|fred|george|ryan|thomas|oliver|arthur|aaron|james|brian|matthew|joey|justin|christopher|eric|roger|x-(iol|iom|tpd|gbb|gbd|rjs)/i;
+const vGender=v=>FEM.test(v.name+' '+v.voiceURI)?'f':MAL.test(v.name+' '+v.voiceURI)?'m':'';
+function enVoices(){try{return speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));}catch(e){return [];}}
+function voiceFor(c,id){
+  const vs=enVoices();if(!vs.length)return {voice:null,pitch:c.g==='f'?1.25:.8};
+  const saved=store.get('ef_vc_'+id,'');let v=saved&&vs.find(x=>x.voiceURI===saved);
+  if(v)return {voice:v,pitch:1};
+  const accRe=new RegExp('^en[-_]'+c.acc,'i');
+  v=vs.find(x=>accRe.test(x.lang)&&vGender(x)===c.g)||vs.find(x=>vGender(x)===c.g);
+  if(v)return {voice:v,pitch:1};
+  v=vs.find(x=>accRe.test(x.lang))||vs[0];
+  return {voice:v,pitch:c.g==='f'?1.25:.8};
+}
+function drawChar(){
+  const c=C();
+  $('avB').innerHTML=faceSVG(c);$('welAv').innerHTML=faceSVG(c);$('hfAv').innerHTML=faceSVG(c);
+  $('whoN').textContent=c.name;
+  $('welH').textContent='Hi! Men '+c.name+', sizning ingliz tilidagi do\'stingizman';
+  const g=$('cgrid');g.innerHTML='';
+  Object.entries(CHARS).forEach(([id,x])=>{const b=el('button','cc');b.type='button';b.setAttribute('aria-pressed',id===charId);
+    const a=el('div','ca');a.innerHTML=faceSVG(x);b.append(a,el('b',null,x.name),el('small',null,x.desc));
+    b.onclick=()=>{charId=id;store.set('ef_char',id);drawChar();stopSpeak();
+      webSpeakSeq([{text:'Hi! I\'m '+x.name+'. Nice to meet you!',lang:'en'}]);
+      say('Endi '+x.name+' bilan gaplashasiz.');};
+    g.appendChild(b);});
+  fillVoices();
+}
+function fillVoices(){
+  const sel=$('voiceS'),c=C(),vs=enVoices();sel.innerHTML='';
+  const auto=el('option',null,'Avtomatik ('+(c.g==='f'?'qiz':'yigit')+' ovozi)');auto.value='';sel.appendChild(auto);
+  vs.forEach(v=>{const o=el('option',null,v.name+' · '+v.lang+(vGender(v)?' · '+(vGender(v)==='f'?'ayol':'erkak'):''));o.value=v.voiceURI;sel.appendChild(o);});
+  sel.value=store.get('ef_vc_'+charId,'');if(sel.value==null)sel.value='';
+  const r=voiceFor(c,charId);
+  $('voiceNote').textContent=!vs.length?'Telefonda inglizcha ovoz topilmadi.':
+    r.pitch!==1?'Telefoningiz ovozlarning jinsini ko\'rsatmaydi, shuning uchun ovoz balandligi o\'zgartirildi. Ro\'yxatdan boshqa ovozni tanlab, "Sinash" orqali eshitib ko\'ring.':'Hozirgi ovoz: '+(r.voice?r.voice.name:'');
+}
+$('voiceS').onchange=()=>{store.set('ef_vc_'+charId,$('voiceS').value);fillVoices();$('voiceTest').click();};
+$('voiceTest').onclick=()=>{stopSpeak();webSpeakSeq([{text:'Hi! I\'m '+C().name+'. How are you today?',lang:'en'}]);};
+const openChar=()=>{$('charP').hidden=!$('charP').hidden;fillVoices();};
+$('charB').onclick=openChar;$('avB').onclick=openChar;$('whoB').onclick=openChar;
+$('charClose').onclick=()=>$('charP').hidden=true;
+try{speechSynthesis.onvoiceschanged=()=>{if(!$('charP').hidden)fillVoices();};}catch(e){}
+// mouth animation while speaking
+setInterval(()=>{try{if(!speechSynthesis.speaking)document.body.classList.remove('talk');}catch(e){}},400);
+
+/* ===== long-term memory: facts about the learner, kept across chats ===== */
+let facts = store.get('ef_facts',[]);
+// no built-in personal facts: every user's memory starts empty and stays on their own phone
+// never keep obviously private details, even if the model returns them
+const SENS=/\d{5,}|password|parol|passport|pasport|card number|karta|\bpin\b|address|manzil|salary|maosh|oylik|secret|maxfiy|login/i;
+const norm = s => String(s||'').toLowerCase().replace(/[^a-z0-9Ѐ-ӿ ]/g,'').replace(/\s+/g,' ').trim();
+function saveFacts(){ if(facts.length>60) facts=facts.slice(-60); store.set('ef_facts',facts); drawMem(); }
+function updateFacts(add,drop){
+  const dropN=(Array.isArray(drop)?drop:[]).map(norm).filter(Boolean);
+  if(dropN.length) facts=facts.filter(f=>!dropN.includes(norm(f)));
+  const added=[];
+  (Array.isArray(add)?add:[]).forEach(f=>{f=String(f||'').trim().slice(0,160);
+    if(f&&!SENS.test(f)&&!facts.some(x=>norm(x)===norm(f))){facts.push(f);added.push(f);}});
+  if(added.length||dropN.length) saveFacts();
+  return added;
+}
+function drawMem(){
+  $('memB').textContent='🧠 Xotira'+(facts.length?' ('+facts.length+')':'');
+  const ul=$('memL');ul.innerHTML='';
+  if(!facts.length){ul.appendChild(el('li','empty','Hozircha hech narsa yo\'q. Gaplashing, suhbatdoshingiz o\'zi eslab boradi.'));return;}
+  facts.forEach((f,i)=>{const li=el('li');li.appendChild(el('span',null,f));
+    const x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label','O\'chirish');
+    x.onclick=()=>{facts.splice(i,1);saveFacts();};li.appendChild(x);ul.appendChild(li);});
+}
+$('memB').onclick=()=>{$('memP').hidden=!$('memP').hidden;drawMem();};
+$('memClose').onclick=()=>$('memP').hidden=true;
+$('memAdd').onclick=()=>{const v=$('memI').value.trim();if(!v)return;updateFacts(v.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean));$('memI').value='';};
+$('memI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('memAdd').click();}});
+let clrArmed=false;
+$('memClr').onclick=()=>{
+  if(!clrArmed){clrArmed=true;$('memClr').textContent='Rostdan o\'chirilsinmi? Yana bosing';setTimeout(()=>{clrArmed=false;$('memClr').textContent='Hammasini o\'chirish';},4000);return;}
+  clrArmed=false;facts=[];saveFacts();$('memClr').textContent='Hammasini o\'chirish';};
+
+function setLevel(l){level=l;store.set('ef_level',l);
+  document.querySelectorAll('.lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
+  $('sub').textContent='Ingliz tilidagi do\'stingiz · '+lname(l)+' daraja';}
+function lname(l){return l==='A0'?'Boshlang\'ich':l;}
+document.querySelectorAll('.lv button').forEach(b=>b.onclick=()=>{setLevel(b.dataset.l);say('Daraja: '+lname(b.dataset.l)+'. Keyingi javoblardan boshlab shu darajada gaplashaman.')});
+setLevel(level);
+
+function setVoice(v){voiceOn=v;store.set('ef_voice',v);$('voiceT').setAttribute('aria-pressed',v);$('voiceT').textContent=v?'🔊 Ovozli javob':'🔇 Ovozsiz';if(!v)stopSpeak();}
+$('voiceT').onclick=()=>setVoice(!voiceOn);setVoice(voiceOn);
+let trOn = store.get('ef_tr',true);
+function setTr(v){trOn=v;store.set('ef_tr',v);$('trT').setAttribute('aria-pressed',v);$('trT').textContent=v?'🇺🇿 Tarjima yoqiq':'🇺🇿 Tarjima o\'chiq';
+  document.querySelectorAll('.uz').forEach(u=>u.hidden=!v);document.querySelectorAll('.trb').forEach(b=>b.textContent=v?'Yashirish':'Tarjima');}
+$('trT').onclick=()=>setTr(!trOn);setTr(trOn);
+
+function say(m){st.textContent=m||'';}
+const scroll=()=>requestAnimationFrame(()=>chat.scrollTop=chat.scrollHeight);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+
+$('topics').innerHTML='';
+TOPICS.forEach(([uz,en])=>{const b=el('button','chip',uz);b.type='button';b.onclick=()=>{topic=en;begin();};$('topics').appendChild(b);});
+
+function renderMe(text){list.appendChild(el('div','msg me',text));}
+function renderFix(d){
+  const m=(d&&Array.isArray(d.mistakes))?d.mistakes:[];
+  if(!m.length){ if(d&&d.checked) list.appendChild(el('div','good','✓ Xato yo\'q, zo\'r!')); return; }
+  const box=el('div','fix');box.appendChild(el('h4',null,'✏️ Tuzatish ('+m.length+')'));
+  m.forEach(x=>{const it=el('div','item');
+    const a=el('div');a.appendChild(el('s',null,String(x.wrong||'')));a.appendChild(document.createTextNode(' → '));a.appendChild(el('span','r',String(x.right||'')));
+    it.appendChild(a);if(x.why_uz)it.appendChild(el('div',null,String(x.why_uz)));box.appendChild(it);});
+  if(d.corrected){const f=el('div','full');f.appendChild(el('b',null,'To\'g\'ri varianti: '));f.appendChild(document.createTextNode(String(d.corrected)));box.appendChild(f);}
+  list.appendChild(box);
+}
+function renderMem(a){ if(a&&a.length) list.appendChild(el('div','mem','🧠 '+C().name+' eslab qoldi: '+a.join('; '))); }
+function renderTeach(c){
+  if(!c||!c.en)return;
+  const b=el('div','teach');
+  if(c.uz)b.appendChild(el('div','tq','🇺🇿 '+c.uz));
+  b.appendChild(el('div','te','🇬🇧 '+c.en));
+  if(c.alt)b.appendChild(el('div','ta','Yoki: '+c.alt));
+  if(c.note)b.appendChild(el('div','tn',c.note));
+  const row=el('div','row');
+  const a=el('button','mini','🔊 Tinglash');a.type='button';a.onclick=()=>{stopSpeak();webSpeakSeq([{text:c.en,lang:'en',slow:true}]);};
+  const s=el('button','mini','🐢 Juda sekin');s.type='button';s.onclick=()=>{stopSpeak();webSpeakSeq([{text:c.en,lang:'en',r:Math.max(.4,rate*.6)}]);};
+  row.append(a,s);b.appendChild(row);list.appendChild(b);
+}
+function renderHim(text,uz,hint){
+  const b=el('div','msg him');b.appendChild(el('div',null,text));
+  const row=el('div','row');
+  const sp=el('button','mini','🔊 Tinglash');sp.type='button';sp.onclick=()=>speak(text,true,uz,hint);
+  const tr=el('button','mini trb',trOn?'Yashirish':'Tarjima');tr.type='button';
+  const u=el('div','uz',uz||'');u.hidden=!trOn;tr.onclick=()=>{u.hidden=!u.hidden;tr.textContent=u.hidden?'Tarjima':'Yashirish';};
+  if(hint){const h=el('div','hint');h.appendChild(el('b',null,'Shunday javob bering: '));h.appendChild(document.createTextNode(hint));b.appendChild(h);}
+  row.appendChild(sp);if(uz)row.appendChild(tr);b.appendChild(row);b.appendChild(u);list.appendChild(b);
+}
+function renderAll(){
+  list.querySelectorAll('.msg,.fix,.good,.typing,.teach,.mem').forEach(n=>n.remove());
+  $('welcome').hidden=hist.length>0;
+  hist.forEach(h=>{ if(h.role==='user'){ if(!h.hidden) renderMe(h.content); } else { if(h.fixFor!=null) renderFix(h.fix); if(h.learned) renderMem(h.learned); if(h.teach) renderTeach(h.teach); renderHim(h.content,h.uz,h.hint); }});
+  if(hist.length)scroll();else chat.scrollTop=0;
+}
+
+function prompt(){
+  const c=C();
+  return `You are "${c.name}", ${c.bio}. You are a ${c.g==='f'?'young woman':'young man'} with a ${c.acc==='GB'?'British (use British spelling and words)':'American'} way of speaking: a warm, curious, funny native English speaker and a close friend of the learner, an Uzbek adult preparing for IELTS/CEFR. You chat like a real human friend: react to what they said, share your own small opinions and stories, show feelings, and ask ONE natural follow-up question each turn so the conversation keeps going. Never sound like a textbook or a teacher inside your reply.
+Level: ${LEVELS[level]}${topic?`\nSuggested topic to start with: ${topic}.`:''}
+${facts.length?`What you already know about your friend from earlier chats:\n${facts.map(f=>'- '+f).join('\n')}\nUse this like a real friend who remembers: ask about their job, family, kids, plans, hobbies and goals; follow up on things they mentioned before ("Last time you said... how did it go?"); connect new topics to their own life. Use only 1 fact per turn, naturally, vary which one, and do not repeat a question you asked recently in this chat.`:'You do not know much about your friend yet: get to know them naturally (job, family, hobbies, plans, goals), one question at a time.'}
+MEMORY: in "new_facts" put short English facts about the learner that their LAST message reveals (job, family, kids, where they live, hobbies, likes/dislikes, goals, plans, upcoming events with rough dates, problems they are dealing with). NEVER store passwords, ID/passport/card/phone numbers, exact addresses, salary or money amounts, health details, or anything about their workplace beyond its general type. Only what THEY said about themselves, 3rd person, max 12 words each, e.g. "Has a daughter, aged 6". Do not repeat a known fact; [] if nothing new. In "drop_facts" put the exact text of known facts that the last message shows are no longer true (then add the updated version to new_facts), else [].
+The learner's LAST message is one of two kinds:
+A) English (maybe with mistakes) - normal chat.
+B) Wholly or partly in Uzbek or Russian - e.g. "...ni inglizcha qanday deyiladi?", a whole Uzbek sentence, or an English sentence with some Uzbek words they did not know. This ALWAYS means "how do I say this in English?". Then fill "teach": "uz" = what they wanted to say (short, Uzbek Latin), "en" = the most natural way a native speaker would say it, simple enough for the learner's level, "alt" = one other common way or empty string, "note_uz" = 1-2 short Uzbek sentences about the key words or grammar. Do NOT list the Uzbek/Russian parts as mistakes (wrong English words in the same message may still be listed). In "reply", react naturally to what they meant and invite them to say it themselves, e.g. "Now you try! Say: ...". If they ask for one word, put the word plus a short example sentence in "en".
+If your previous turn taught a phrase and the learner now tries to repeat it, check it carefully and praise them warmly if it is right.
+For kind A, "teach" is null.
+Your job each turn:
+1. Check the learner's LAST message for real mistakes: grammar, tense, articles, prepositions, word order, wrong word, and phrases a native would not say. The learner may be speaking through voice dictation, so IGNORE capitalization, punctuation and obvious speech-to-text glitches.
+2. For each mistake explain WHY in simple Uzbek (Latin script), 1-2 short sentences, with the rule. Max 4 mistakes, most important first.
+3. Write your friendly reply in English at the learner's level: 1-3 sentences plus one question.
+4. Give a short natural Uzbek (Latin) translation of your reply.
+5. For levels A0 and A1 ONLY, put in "hint" one very simple example answer to your question that the learner can copy or repeat (e.g. "My name is ... . I am 30 years old."). For other levels "hint" is an empty string.
+All Uzbek text must be in Latin script.
+Respond with JSON only, no markdown:
+{"mistakes":[{"wrong":"exact wrong part","right":"fixed part","why_uz":"o'zbekcha tushuntirish"}],"corrected":"whole corrected sentence, or empty string if no mistakes","teach":{"uz":"","en":"","alt":"","note_uz":""} or null,"reply":"your English reply","reply_uz":"o'zbekcha tarjima","hint":"example answer or empty","new_facts":[],"drop_facts":[]}`;
+}
+function buildInput(){
+  const msgs=hist.slice(-24).map(h=>({role:h.role,content:(h.role==='assistant'&&h.teach&&h.teach.en)?`(I taught: "${h.teach.en}")\n${h.content}`:h.content}));
+  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  if(!msgs.length)msgs.push({role:'user',content:'(start)'});
+  msgs[0]={role:'user',content:prompt()+'\n\n--- conversation starts ---\nLearner: '+msgs[0].content};
+  const last=msgs[msgs.length-1];
+  msgs[msgs.length-1]={role:'user',content:last.content+(msgs.length>1?'\n\n(Reminder: answer as '+C().name+', JSON only, check this last message.)':'')};
+  return msgs;
+}
+function parse(r){
+  if(r&&typeof r==='object'&&r.reply)return r;
+  const s=String(r&&r.text!=null?r.text:r);const i=s.indexOf('{'),j=s.lastIndexOf('}');
+  try{return JSON.parse(s.slice(i,j+1));}catch(e){return {mistakes:[],corrected:'',reply:s.trim(),reply_uz:''};}
+}
+
+async function ask(){
+  if(!gKey()){if(hf)hfEnd();say('Avval ⚙️ Sozlamalar bo\'limiga Gemini API kalitini kiriting.');openSet();return;}
+  busy=true;$('send').disabled=true;
+  const ty=el('div','typing',C().name+' yozmoqda…');list.appendChild(ty);scroll();
+  try{
+    const input=buildInput();
+    let d;
+    try{ d=parse(await sample.json(input,{modelTier:'default',cache:false})); }
+    catch(e){ if(e&&e.code)throw e; d=parse(await sample(input,{modelTier:'default',cache:false})); }
+    ty.remove();
+    const lastUser=[...hist].reverse().find(h=>h.role==='user'&&!h.hidden);
+    const entry={role:'assistant',content:String(d.reply||'...'),uz:String(d.reply_uz||''),hint:String(d.hint||'')};
+    const tc=d.teach&&typeof d.teach==='object'&&d.teach.en?{uz:String(d.teach.uz||''),en:String(d.teach.en),alt:String(d.teach.alt||''),note:String(d.teach.note_uz||'')}:null;
+    if(tc)entry.teach=tc;
+    if(lastUser&&hist[hist.length-1]===lastUser){entry.fixFor=1;entry.fix={mistakes:d.mistakes||[],corrected:d.corrected||'',checked:!tc};renderFix(entry.fix);}
+    const learned=(lastUser&&hist[hist.length-1]===lastUser)?updateFacts(d.new_facts,d.drop_facts):[];
+    if(learned.length){entry.learned=learned;renderMem(learned);}
+    hist.push(entry);store.set('ef_hist',hist.slice(-60));
+    renderTeach(tc);renderHim(entry.content,entry.uz,entry.hint);scroll();say('');
+    if(hf)hfSpeak(entry.content,entry.uz,entry.hint,tc);
+    else if(voiceOn)speak(entry.content,false,entry.uz,entry.hint,tc);
+  }catch(e){
+    ty.remove();
+    if(hf)setTimeout(hfToListen,1500);
+    if(e&&e.code==='rate_limited')say('Gemini limiti: 1 daqiqa kuting yoki Sozlamalarda boshqa model tanlang (masalan, flash-lite).');
+    else if(e&&e.code==='bad_key'){say('Kalit yoki model xato: '+(e.message||''));}
+    else say('Xatolik yuz berdi: '+((e&&e.message)||'internetni tekshiring')+'. Qayta yuboring.');
+  }finally{busy=false;$('send').disabled=false;}
+}
+
+function startMsg(){return facts.length?'Hi '+C().name+'! Please start our chat: greet me like an old friend and ask me about something from my life that you remember.':'Hi '+C().name+'! Please start our chat: greet me like an old friend and ask me something.';}
+function begin(){
+  $('welcome').hidden=true;
+  hist=[{role:'user',content:startMsg(),hidden:true}];
+  store.set('ef_hist',hist);renderAll();ask();
+}
+$('start').onclick=()=>{topic='';begin();};
+$('newC').onclick=()=>{stopSpeak();hist=[];store.set('ef_hist',hist);topic='';renderAll();say('');};
+
+$('f').onsubmit=e=>{e.preventDefault();send();};
+t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+t.addEventListener('input',()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';});
+function send(){
+  const text=t.value.trim();if(!text||busy)return;
+  stopSpeak();
+  if(!hist.length)$('welcome').hidden=true;
+  hist.push({role:'user',content:text});store.set('ef_hist',hist.slice(-60));
+  if(micLang==='uz')setMicLang('en');   // one Uzbek question, then back to English so you can repeat the phrase
+  renderMe(text);t.value='';t.style.height='auto';scroll();ask();
+}
+
+/* voice out */
+function stopSpeak(){try{tts&&tts.stop();}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}}
+function parts(text,uz,hint,teach){
+  const p=[];
+  if(teach&&teach.en){p.push({text:'Inglizchada shunday deyiladi:',lang:'uz'});p.push({text:teach.en,lang:'en',slow:true});}
+  p.push({text,lang:'en'});
+  if(trOn&&uz)p.push({text:uz,lang:'uz'});
+  if(hint){p.push({text:'Javob namunasi:',lang:'uz'});p.push({text:hint,lang:'en'});}
+  return p;
+}
+function speak(text,force,uz,hint,teach){
+  if(!voiceOn&&!force)return;
+  webSpeakSeq(parts(text,uz,hint,teach));
+}
+function pickVoice(lang){
+  const vs=speechSynthesis.getVoices();
+  if(lang==='en')return vs.find(v=>/^en(-|_)(US|GB)/i.test(v.lang));
+  return vs.find(v=>/^uz/i.test(v.lang))||vs.find(v=>/^tr/i.test(v.lang));   // Turkish voice reads Uzbek Latin closest
+}
+function webSpeakSeq(p,onDone){
+  try{
+    speechSynthesis.cancel();
+    p.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x.text);
+      const c=C();
+      if(x.lang==='en'){const r=voiceFor(c,charId);if(r.voice){u.voice=r.voice;u.lang=r.voice.lang;}else u.lang=c.acc==='GB'?'en-GB':'en-US';u.pitch=r.pitch;}
+      else{const v=pickVoice(x.lang);if(v){u.voice=v;u.lang=v.lang;}else u.lang='uz-UZ';u.pitch=c.g==='f'?1.15:.9;}
+      u.rate=rateOf(x);
+      u.onstart=()=>{document.body.style.setProperty('--ms',(0.2+Math.random()*0.08)/Math.max(.6,u.rate)+'s');document.body.classList.add('talk');};
+      if(i===p.length-1&&onDone){u.onend=onDone;u.onerror=onDone;}
+      speechSynthesis.speak(u);});
+  }catch(e){onDone&&onDone();}
+}
+
+/* voice in */
+let base='';
+$('mic').onclick=()=>{
+  if(!dict||hf)return;
+  if(listening){autoSend=true;dict.stop().catch(()=>{});return;}
+  stopSpeak();base=t.value?t.value.trim()+' ':'';autoSend=false;
+  dict.start().catch(e=>{if(e&&e.code==='not_granted'){say('Mikrofonga ruxsat yo\'q. Klaviaturadagi mikrofon orqali gapirishingiz mumkin.');$('mic').hidden=true;}else say('Mikrofon ishga tushmadi, yana bosing.');});
+};
+
+/* ===== Gemini (replaces Claude) ===== */
+const DEFAULT_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+const API='https://generativelanguage.googleapis.com/v1beta/';
+function gKey(){return store.get('ef_key','');}
+function gModel(){return store.get('ef_model',DEFAULT_MODELS[0]);}
+async function gemini(input){
+  const key=gKey();if(!key)throw {code:'no_key'};
+  const contents=input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  let r;
+  try{
+    r=await fetch(API+'models/'+encodeURIComponent(gModel())+':generateContent',{method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents,generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
+  }catch(e){throw {code:'net',message:'internet aloqasi yo\'q'};}
+  let j={};try{j=await r.json();}catch(e){}
+  if(!r.ok){
+    const msg=(j.error&&j.error.message)||('HTTP '+r.status);
+    if(r.status===429)throw {code:'rate_limited',message:msg};
+    if(r.status===400||r.status===401||r.status===403||r.status===404)throw {code:'bad_key',message:msg};
+    throw {code:'server',message:msg};
+  }
+  const c=j.candidates&&j.candidates[0];
+  const text=c&&c.content&&c.content.parts?c.content.parts.map(p=>p.text||'').join(''):'';
+  if(!text)throw {code:'server',message:'bo\'sh javob keldi'};
+  return {text};
+}
+sample=Object.assign((input)=>gemini(input),{json:async(input)=>parse(await gemini(input))});
+tts=null;
+
+/* settings */
+function fillModels(list,sel){const m=$('modelS');m.innerHTML='';
+  [...new Set(list)].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;m.appendChild(o);});
+  m.value=sel&&list.includes(sel)?sel:list[0];}
+function openSet(){$('settings').hidden=false;$('keyI').value=gKey();fillModels(store.get('ef_models',DEFAULT_MODELS),gModel());$('setMsg').textContent='';}
+$('setB').onclick=()=>$('settings').hidden?openSet():($('settings').hidden=true);
+$('closeS').onclick=()=>$('settings').hidden=true;
+$('loadM').onclick=async()=>{
+  const key=$('keyI').value.trim();if(!key){$('setMsg').textContent='Avval kalitni kiriting.';return;}
+  $('setMsg').textContent='Yuklanmoqda…';
+  try{const r=await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();
+    if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);
+    const names=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
+      .map(m=>m.name.replace('models/','')).filter(n=>/flash|pro/.test(n)&&!/image|tts|audio|live|embed|vision/.test(n))
+      .sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+    if(!names.length)throw new Error('mos model topilmadi');
+    store.set('ef_models',names);fillModels(names,gModel());$('setMsg').textContent=names.length+' ta model topildi. Tavsiya: "flash" (aqlli) yoki "flash-lite" (tez, limiti ko\'proq).';
+  }catch(e){$('setMsg').textContent='Xato: '+e.message;}
+};
+$('saveS').onclick=()=>{const k=$('keyI').value.trim();if(!k){$('setMsg').textContent='Kalitni kiriting.';return;}
+  store.set('ef_key',k);store.set('ef_model',$('modelS').value);$('settings').hidden=true;say('Saqlandi. Endi suhbatni boshlashingiz mumkin.');};
+let wipeArmed=false;
+$('wipeAll').onclick=()=>{
+  if(!wipeArmed){wipeArmed=true;$('wipeAll').textContent='Rostdan hammasi o\'chirilsinmi? Yana bosing';setTimeout(()=>{wipeArmed=false;$('wipeAll').textContent='🗑 Barcha ma\'lumotlarni o\'chirish (kalit, suhbat, xotira)';},4000);return;}
+  ['ef_key','ef_hist','ef_facts','ef_models'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
+  facts=[];hist=[];drawMem();renderAll();$('keyI').value='';wipeArmed=false;
+  $('wipeAll').textContent='🗑 Barcha ma\'lumotlarni o\'chirish (kalit, suhbat, xotira)';$('setMsg').textContent='Hammasi o\'chirildi.';};
+$('aboutB').onclick=()=>{$('aboutP').hidden=!$('aboutP').hidden;};
+$('aboutClose').onclick=()=>$('aboutP').hidden=true;
+let instEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('instB').hidden=false;});
+$('instB').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice;}catch(e){}instEvt=null;$('instB').hidden=true;};
+window.addEventListener('appinstalled',()=>{$('instB').hidden=true;say('Ilova o\'rnatildi! Endi uni bosh ekrandan ochishingiz mumkin.');});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+if(!gKey())openSet();
+
+/* ===== Web Speech API microphone (replaces Claude dictation) ===== */
+function makeDict(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  const H={p:[],f:[],s:[]};let rec=null,want=false,on=false,endWait=null,lang='en-US';
+  const emit=(state,reason)=>{if(state==='listening'&&on)return;on=state==='listening';H.s.forEach(h=>h({state,reason}));};
+  function make(){
+    rec=new SR();rec.lang=lang;rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+    rec.onstart=()=>emit('listening');
+    rec.onresult=e=>{let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];const tx=r[0].transcript.trim();
+        if(r.isFinal){if(tx)H.f.forEach(h=>h({text:tx}));}else interim+=' '+r[0].transcript;}
+      interim=interim.trim();if(interim)H.p.forEach(h=>h({text:interim}));};
+    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;say('Mikrofonga ruxsat bering: manzil satridagi 🔒 belgisi → Ruxsatlar → Mikrofon.');}};
+    rec.onend=()=>{
+      if(want){setTimeout(()=>{if(!want)return finish();try{rec.start();}catch(e){finish();}},250);return;}   // Android stops after silence: restart
+      finish();};
+  }
+  function finish(){emit('idle','stopped');if(endWait){endWait();endWait=null;}}
+  return{
+    start(){want=true;if(!rec)make();try{rec.start();}catch(e){/* already running */}return Promise.resolve();},
+    setLang(l){lang=l;if(!rec)return;rec.lang=l;if(want){try{rec.abort();}catch(e){}}},   // onend restarts it in the new language
+    stop(){want=false;return new Promise(res=>{endWait=res;try{rec&&rec.stop();}catch(e){res();}setTimeout(res,1500);});},
+    onPartial(h){H.p.push(h);},onFinal(h){H.f.push(h);},onState(h){H.s.push(h);}
+  };
+}
+dict=makeDict();
+if(!dict)say('Bu brauzerda mikrofon ishlamaydi. Telefoningizda Google Chrome orqali oching.');
+if(dict){
+  $('mic').hidden=false;$('hfBtn').hidden=false;$('langB').hidden=false;
+  dict.onPartial(({text})=>{if(hf)return hfText(text,false);t.value=base+text;});
+  dict.onFinal(({text})=>{if(hf)return hfText(text,true);base=(base+text).trim()+' ';t.value=base;});
+  dict.onState(({state})=>{listening=state==='listening';document.body.classList.toggle('listen',listening);
+    if(hf){ if(!listening)hfLost(); else {$('hfGo').hidden=true;hfSet(hfMode==='off'?'listen':hfMode);} return; }
+    $('mic').classList.toggle('on',listening);
+    say(listening?'Gapiring… tugatgach mikrofonni yana bosing.':'');
+    if(!listening){t.value=base.trim()||t.value;if(autoSend&&t.value.trim())send();autoSend=false;}});
+}
+
+/* ===== hands-free mode =====
+   One tap starts one long listening session. Silence ends your turn and sends it.
+   While Sam speaks, everything heard is ignored except "stop" / "to'xta". */
+let hf=false,hfMode='off',hfBuf='',hfPart='',hfTimer=null,hfSpkTimer=null,hfListenAt=0,stopInReply=false,wake=null;
+const STOPW=/(^|[^a-z'])(stop|to'?xta|стоп)([^a-z]|$)/i;
+const STOP_ONLY=/^\W*(stop|to'?xta|стоп)\W*$/i;
+const HF_LABEL={listen:['Sizni tinglayapman…','Gapiring. Jim bo\'lsangiz, o\'zi yuboradi'],think:['O\'ylayapti…','Bir soniya'],speak:['Gapiryapti','To\'xtatish uchun "Stop" deng'],lost:['Tinglash to\'xtadi','Davom etish uchun bosing']};
+function hfSet(m){hfMode=m;const p=$('hfp');p.dataset.m=m;let l=HF_LABEL[m]||HF_LABEL.listen;if(m==='think'||m==='speak')l=[C().name+' '+l[0].toLowerCase(),l[1]];
+  if(m==='listen'&&micLang==='uz')l=['O\'zbekcha tinglayapman…','Inglizchasini bilmagan gapingizni o\'zbekcha ayting'];$('hfState').textContent=l[0];$('hfHint').textContent=l[1];}
+async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen');}catch(e){wake=null;}}
+function hfStart(){
+  if(!dict)return;
+  stopSpeak();hf=true;hfBuf='';hfPart='';t.value='';
+  dict.start().catch(e=>{if(e&&e.code==='not_granted'){say('Mikrofonga ruxsat berilmadi.');hfEnd();}else hfLost();});
+  try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(' '));}catch(e){}
+  keepAwake();
+  $('hfp').hidden=false;$('hfGo').hidden=true;$('hfBtn').setAttribute('aria-pressed','true');
+  if(!hist.length){hfSet('think');$('welcome').hidden=true;hist=[{role:'user',content:startMsg(),hidden:true}];store.set('ef_hist',hist);renderAll();ask();}
+  else hfToListen();
+}
+function hfEnd(){
+  hf=false;document.body.classList.remove('listen');hfSet('off');clearTimeout(hfTimer);clearTimeout(hfSpkTimer);
+  try{dict&&dict.stop().catch(()=>{});}catch(e){}
+  try{speechSynthesis.cancel();}catch(e){}
+  try{wake&&wake.release();}catch(e){}wake=null;
+  $('hfp').hidden=true;$('hfBtn').setAttribute('aria-pressed','false');t.value='';say('');
+}
+function hfLost(){ if(!hf)return; $('hfGo').hidden=false; $('hfState').textContent=HF_LABEL.lost[0]; $('hfHint').textContent=HF_LABEL.lost[1]; }
+function hfToListen(){ if(!hf)return; clearTimeout(hfSpkTimer);hfBuf='';hfPart='';t.value='';hfListenAt=Date.now();hfSet('listen'); }
+function hfText(text,final){
+  if(hfMode==='speak'){ if(!stopInReply&&STOPW.test(text)){try{speechSynthesis.cancel();}catch(e){} hfToListen();} return; }
+  if(hfMode!=='listen')return;
+  if(Date.now()-hfListenAt<1200)return;           // tail of Sam's own voice
+  if(final){hfBuf=(hfBuf+' '+text).trim();hfPart='';}else hfPart=text;
+  t.value=(hfBuf+' '+hfPart).trim();
+  clearTimeout(hfTimer);hfTimer=setTimeout(hfSubmit,1800);
+}
+function hfSubmit(){
+  if(!hf||hfMode!=='listen')return;
+  const s=(hfBuf+' '+hfPart).trim();hfBuf='';hfPart='';
+  if(!s||STOP_ONLY.test(s)){t.value='';return;}
+  // voice commands: say "Uzbek" / "o'zbekcha" to ask in Uzbek, "English" / "inglizcha" to go back
+  if(micLang==='en'&&/^\W*(in\s+)?(uzbek|o'?zbekcha|ozbekcha)\W*$/i.test(s)){t.value='';setMicLang('uz');return;}
+  if(micLang==='uz'&&/^\W*(inglizcha|english|ingliz\s+tilida)\W*$/i.test(s)){t.value='';setMicLang('en');return;}
+  t.value=s;hfSet('think');send();
+}
+function setMicLang(l){
+  micLang=l;const b=$('langB'),uz=l==='uz';
+  b.textContent=uz?'UZ':'EN';b.setAttribute('aria-pressed',uz);
+  b.setAttribute('aria-label',uz?'Mikrofon tili: o\'zbekcha':'Mikrofon tili: inglizcha');
+  t.placeholder=uz?'O\'zbekcha ayting yoki yozing: inglizchasini o\'rgataman':'Write in English…';
+  $('hfUz').textContent=uz?'🇬🇧 Inglizchaga qaytish':'🇺🇿 O\'zbekcha so\'rash';
+  if(dict)dict.setLang(uz?'uz-UZ':'en-US');
+  if(hf&&hfMode==='listen')hfToListen();
+}
+$('langB').onclick=()=>{setMicLang(micLang==='uz'?'en':'uz');
+  say(micLang==='uz'?'Mikrofon o\'zbekchada: inglizchasini bilmagan gapingizni ayting. Yuborilgach, o\'zi inglizchaga qaytadi.':'Mikrofon inglizchada.');};
+$('hfUz').onclick=()=>setMicLang(micLang==='uz'?'en':'uz');
+function hfSpeak(text,uz,hint,teach){
+  const p=parts(text,uz,hint,teach);const all=p.map(x=>x.text).join(' ');
+  stopInReply=STOPW.test(all);hfSet('speak');
+  const done=()=>{if(hf&&hfMode==='speak')setTimeout(hfToListen,700);};
+  webSpeakSeq(p,done);
+  clearTimeout(hfSpkTimer);
+  hfSpkTimer=setTimeout(done,all.split(/\s+/).length*600/rate+5000);
+}
+$('hfBtn').onclick=()=>hf?hfEnd():hfStart();
+$('hfEnd').onclick=hfEnd;
+$('hfGo').onclick=()=>{ dict.start().catch(()=>{}); keepAwake(); $('hfGo').hidden=true; hfToListen(); };
+document.addEventListener('visibilitychange',()=>{if(hf&&document.visibilityState==='visible'&&!wake)keepAwake();});
+
+drawMem();
+drawChar();
+renderAll();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "English Friend",
+  "short_name": "English Friend",
+  "description": "Ingliz tilida suhbatlashib o'rganish uchun do'st-ilova. Muallif: M.Subxonov (Telegram: @SUBXONOV_MUMIN)",
+  "lang": "uz",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ff6b4a",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icon-96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
