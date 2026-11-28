@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.subxonovmumin.twa",
+      "sha256_cert_fingerprints": [
+        "09:6F:ED:74:86:57:84:E0:0B:D0:37:21:FD:7E:DD:3A:DA:AC:07:18:8F:9D:70:74:3F:BF:12:4E:4A:A1:4C:28"
+      ]
+    }
+  }
+]
