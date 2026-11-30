@@ -1,7 +1,7 @@
 // English Friend — service worker (M.Subxonov)
 // Keeps the app opening without internet; always tries the newest version first.
 // Only the app's own files are cached. Gemini requests and your data are never cached here.
-const V = 'ef-v2';
+const V = 'ef-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-96.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-180.png'];

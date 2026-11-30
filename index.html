@@ -189,7 +189,7 @@ textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:
 <section id="aboutP" hidden>
   <img src="icons/icon-192.png" alt="English Friend logotipi">
   <h3>English Friend</h3>
-  <p class="mute">Versiya 1.0</p>
+  <p class="mute">Versiya 3 (v3)</p>
   <p>Ingliz tilida jonli suhbat orqali o'rganish uchun do'st-ilova: 4 ta suhbatdosh, xatolarni o'zbekcha tushuntirish, ovozli va qo'lsiz rejim.</p>
   <p style="margin-top:6px"><b>Muallif va loyiha yaratuvchisi:</b><br><span style="font-size:20px;font-weight:800">M.Subxonov</span></p>
   <a class="tg" href="https://t.me/SUBXONOV_MUMIN" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.3 13.2l-4.8-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>Telegram: @SUBXONOV_MUMIN</a>
@@ -222,7 +222,7 @@ textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:
     <button class="big" id="start">Suhbatni boshlash</button>
     <div class="topics" id="topics"></div>
     <p class="note" style="margin-top:14px">Darajani yuqoridan tanlaysiz: 0 = boshlang'ich (noldan), keyin A1, A2, B1, B2.</p>
-    <p class="credit">Yaratuvchi: <b>M.Subxonov</b> · <a href="https://t.me/SUBXONOV_MUMIN" target="_blank" rel="noopener">Telegram</a></p>
+    <p class="credit">Yaratuvchi: <b>M.Subxonov</b> · v3 · <a href="https://t.me/SUBXONOV_MUMIN" target="_blank" rel="noopener">Telegram</a></p>
   </div>
 </div></main>
 
@@ -488,6 +488,9 @@ async function ask(){
   if(!gKey()){if(hf)hfEnd();say('Avval ⚙️ Sozlamalar bo\'limiga Gemini API kalitini kiriting.');openSet();return;}
   busy=true;$('send').disabled=true;
   const ty=el('div','typing',C().name+' yozmoqda…');list.appendChild(ty);scroll();
+  const tyT0=Date.now(),tyTick=setInterval(()=>{const sec=Math.round((Date.now()-tyT0)/1000);
+    if(sec>=8)ty.textContent=C().name+' yozmoqda… '+sec+' s (to\'xtatish uchun bosing)';},1000);
+  ty.onclick=()=>{try{curAbort&&curAbort.abort('user');}catch(e){}};
   try{
     const input=buildInput();
     let d;
@@ -508,11 +511,12 @@ async function ask(){
   }catch(e){
     ty.remove();
     if(hf)setTimeout(hfToListen,1500);
-    if(e&&e.code==='rate_limited')say('Gemini limiti: 1 daqiqa kuting yoki Sozlamalarda boshqa model tanlang (masalan, flash-lite).');
+    if(e&&e.code==='stopped')say('To\'xtatildi. Xabaringizni qayta yuborishingiz mumkin.');
+    else if(e&&e.code==='rate_limited')say('Gemini limiti: 1 daqiqa kuting yoki Sozlamalarda boshqa model tanlang (masalan, flash-lite).');
     else if(e&&e.code==='bad_key'){say('Kalit yoki model xato: '+(e.message||''));}
     else if(e&&e.code==='server')say('Gemini serverlari hozir juda band (bu Google tomonidagi vaqtinchalik muammo). Bir ozdan keyin qayta yuboring.');
     else say('Xatolik yuz berdi: '+((e&&e.message)||'internetni tekshiring')+'. Qayta yuboring.');
-  }finally{busy=false;$('send').disabled=false;}
+  }finally{clearInterval(tyTick);busy=false;$('send').disabled=false;}
 }
 
 function startMsg(){return facts.length?'Hi '+C().name+'! Please start our chat: greet me like an old friend and ask me about something from my life that you remember.':'Hi '+C().name+'! Please start our chat: greet me like an old friend and ask me something.';}
@@ -584,14 +588,23 @@ const API='https://generativelanguage.googleapis.com/v1beta/';
 function gKey(){return store.get('ef_key','');}
 function gModel(){return store.get('ef_model',DEFAULT_MODELS[0]);}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function geminiOnce(model,contents,key){
-  let r;
+let curAbort=null;                                   // lets the user stop a slow request
+async function geminiOnce(model,contents,key,waitMs){
+  const ac=new AbortController();curAbort=ac;
+  const timer=setTimeout(()=>ac.abort('timeout'),waitMs||25000);
+  let r,j={};
   try{
-    r=await fetch(API+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',
+    r=await fetch(API+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ac.signal,
       headers:{'Content-Type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({contents,generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
-  }catch(e){throw {code:'net',message:'internet aloqasi yo\'q'};}
-  let j={};try{j=await r.json();}catch(e){}
+    try{j=await r.json();}catch(e){if(ac.signal.aborted)throw e;}
+  }catch(e){
+    clearTimeout(timer);
+    if(ac.signal.aborted&&ac.signal.reason==='user')throw {code:'stopped'};
+    if(ac.signal.aborted)throw {code:'server',message:model+' javob bermadi',next:true};   // too slow: try the next model
+    throw {code:'net',message:'internet aloqasi yo\'q'};
+  }
+  clearTimeout(timer);
   if(!r.ok){
     const msg=(j.error&&j.error.message)||('HTTP '+r.status),st=r.status;
     if(st===429)throw {code:'rate_limited',message:msg,next:true};
@@ -610,19 +623,21 @@ async function gemini(input){
   const first=gModel();
   const spare=[...store.get('ef_models',DEFAULT_MODELS),...DEFAULT_MODELS].filter(m=>m!==first&&/flash/.test(m));
   const models=[first,...new Set(spare)].slice(0,4);
-  let last;
+  let last;const t0=Date.now(),LIMIT=75000;           // never keep the user waiting more than ~75 s
   for(let mi=0;mi<models.length;mi++){
-    const tries=mi===0?3:2;
+    const tries=mi===0?2:1;
     for(let a=0;a<tries;a++){
-      try{const res=await geminiOnce(models[mi],contents,key);if(mi>0||a>0)say('');return res;}
+      const left=LIMIT-(Date.now()-t0);
+      if(left<5000)throw last||{code:'server',message:'javob kelmadi'};
+      try{const res=await geminiOnce(models[mi],contents,key,Math.min(25000,left));if(mi>0||a>0)say('');return res;}
       catch(e){
         last=e;
-        if(!e.next)throw e;                       // wrong key / no internet: retrying will not help
-        if(e.same&&a<tries-1){say('Gemini band, qayta urinyapman…');await sleep(a===0?1500:3000);continue;}
+        if(!e.next)throw e;                       // wrong key / no internet / stopped: retrying will not help
+        if(e.same&&a<tries-1){say('Gemini band, qayta urinyapman…');await sleep(1500);continue;}
         break;                                    // go to the next model
       }
     }
-    if(mi<models.length-1)say('Gemini band, boshqa model bilan urinyapman…');
+    if(mi<models.length-1)say('Gemini band, boshqa model bilan urinyapman ('+models[mi+1]+')…');
   }
   throw last;
 }
