@@ -7,8 +7,8 @@
 <meta name="description" content="Ingliz tilida suhbatlashib o'rganish uchun do'st-ilova. Muallif: M.Subxonov">
 <meta name="author" content="M.Subxonov">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="English Friend">
 <meta name="theme-color" content="#ff6b4a">
@@ -109,7 +109,9 @@ textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:
 #hfp[hidden]{display:none}
 .hfAv{width:104px;height:104px;flex:none;border-radius:50%}
 #hfp[data-m=listen] .hfAv{animation:pulse 1.2s infinite}
-.hfTxt{flex:1}.hfTxt b{display:block;font-size:18px}.hfTxt small{color:var(--mute);font-size:14px}
+.hfTxt{flex:1 1 calc(100% - 130px);min-width:0}.hfTxt b{display:block;font-size:18px}
+#hfp .chip{flex:none}
+@media(max-width:600px){.hfAv{width:76px;height:76px}.hfTxt{flex-basis:calc(100% - 100px)}}.hfTxt small{color:var(--mute);font-size:14px}
 
 .hint{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:15px}
 #settings{max-width:760px;width:calc(100% - 28px);margin:12px auto;padding:16px;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;gap:8px}
@@ -185,7 +187,7 @@ textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:
   <div class="mrow"><button type="button" class="chip" id="wipeAll">🗑 Barcha ma'lumotlarni o'chirish (kalit, suhbat, xotira)</button></div>
 </section>
 <section id="aboutP" hidden>
-  <img src="icon-192.png" alt="English Friend logotipi">
+  <img src="icons/icon-192.png" alt="English Friend logotipi">
   <h3>English Friend</h3>
   <p class="mute">Versiya 1.0</p>
   <p>Ingliz tilida jonli suhbat orqali o'rganish uchun do'st-ilova: 4 ta suhbatdosh, xatolarni o'zbekcha tushuntirish, ovozli va qo'lsiz rejim.</p>
@@ -508,6 +510,7 @@ async function ask(){
     if(hf)setTimeout(hfToListen,1500);
     if(e&&e.code==='rate_limited')say('Gemini limiti: 1 daqiqa kuting yoki Sozlamalarda boshqa model tanlang (masalan, flash-lite).');
     else if(e&&e.code==='bad_key'){say('Kalit yoki model xato: '+(e.message||''));}
+    else if(e&&e.code==='server')say('Gemini serverlari hozir juda band (bu Google tomonidagi vaqtinchalik muammo). Bir ozdan keyin qayta yuboring.');
     else say('Xatolik yuz berdi: '+((e&&e.message)||'internetni tekshiring')+'. Qayta yuboring.');
   }finally{busy=false;$('send').disabled=false;}
 }
@@ -580,26 +583,48 @@ const DEFAULT_MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-li
 const API='https://generativelanguage.googleapis.com/v1beta/';
 function gKey(){return store.get('ef_key','');}
 function gModel(){return store.get('ef_model',DEFAULT_MODELS[0]);}
-async function gemini(input){
-  const key=gKey();if(!key)throw {code:'no_key'};
-  const contents=input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function geminiOnce(model,contents,key){
   let r;
   try{
-    r=await fetch(API+'models/'+encodeURIComponent(gModel())+':generateContent',{method:'POST',
+    r=await fetch(API+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',
       headers:{'Content-Type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({contents,generationConfig:{responseMimeType:'application/json',temperature:0.9}})});
   }catch(e){throw {code:'net',message:'internet aloqasi yo\'q'};}
   let j={};try{j=await r.json();}catch(e){}
   if(!r.ok){
-    const msg=(j.error&&j.error.message)||('HTTP '+r.status);
-    if(r.status===429)throw {code:'rate_limited',message:msg};
-    if(r.status===400||r.status===401||r.status===403||r.status===404)throw {code:'bad_key',message:msg};
-    throw {code:'server',message:msg};
+    const msg=(j.error&&j.error.message)||('HTTP '+r.status),st=r.status;
+    if(st===429)throw {code:'rate_limited',message:msg,next:true};
+    if(st===404)throw {code:'bad_key',message:msg,next:true};          // this model does not exist: try another
+    if(st===400||st===401||st===403)throw {code:'bad_key',message:msg};
+    throw {code:'server',message:msg,same:true,next:true};              // 500/503 "high demand": wait and retry
   }
   const c=j.candidates&&j.candidates[0];
   const text=c&&c.content&&c.content.parts?c.content.parts.map(p=>p.text||'').join(''):'';
-  if(!text)throw {code:'server',message:'bo\'sh javob keldi'};
+  if(!text)throw {code:'server',message:'bo\'sh javob keldi',same:true,next:true};
   return {text};
+}
+async function gemini(input){
+  const key=gKey();if(!key)throw {code:'no_key'};
+  const contents=input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  const first=gModel();
+  const spare=[...store.get('ef_models',DEFAULT_MODELS),...DEFAULT_MODELS].filter(m=>m!==first&&/flash/.test(m));
+  const models=[first,...new Set(spare)].slice(0,4);
+  let last;
+  for(let mi=0;mi<models.length;mi++){
+    const tries=mi===0?3:2;
+    for(let a=0;a<tries;a++){
+      try{const res=await geminiOnce(models[mi],contents,key);if(mi>0||a>0)say('');return res;}
+      catch(e){
+        last=e;
+        if(!e.next)throw e;                       // wrong key / no internet: retrying will not help
+        if(e.same&&a<tries-1){say('Gemini band, qayta urinyapman…');await sleep(a===0?1500:3000);continue;}
+        break;                                    // go to the next model
+      }
+    }
+    if(mi<models.length-1)say('Gemini band, boshqa model bilan urinyapman…');
+  }
+  throw last;
 }
 sample=Object.assign((input)=>gemini(input),{json:async(input)=>parse(await gemini(input))});
 tts=null;
@@ -643,25 +668,56 @@ if(!gKey())openSet();
 /* ===== Web Speech API microphone (replaces Claude dictation) ===== */
 function makeDict(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  const H={p:[],f:[],s:[]};let rec=null,want=false,on=false,endWait=null,lang='en-US';
+  const ANDROID=/Android/i.test(navigator.userAgent);
+  const H={p:[],f:[],s:[]};
+  let rec=null,want=false,keep=false,paused=false,on=false,endWait=null,lang='en-US';
+  let words=[],used=0,heard=false,empty=0,restartT=null;
+  const norm=x=>x.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu,' ').replace(/\s+/g,' ').trim();
   const emit=(state,reason)=>{if(state==='listening'&&on)return;on=state==='listening';H.s.forEach(h=>h({state,reason}));};
+  // Android Chrome repeats the whole sentence in every result ("Hi", "Hi Sam", "Hi Sam do"...).
+  // Keep only the longest version of each phrase so nothing is duplicated.
+  function joinResults(res){
+    const out=[];
+    for(let i=0;i<res.length;i++){
+      const tx=res[i][0].transcript.trim();if(!tx)continue;
+      if(out.length){
+        const prev=norm(out[out.length-1]),cur=norm(tx);
+        if(cur===prev||(ANDROID&&cur.startsWith(prev))){out[out.length-1]=tx;continue;}
+        if(ANDROID&&prev.startsWith(cur))continue;
+      }
+      out.push(tx);
+    }
+    return out.join(' ').split(/\s+/).filter(Boolean);
+  }
+  const fresh=()=>words.slice(used).join(' ').trim();
   function make(){
     rec=new SR();rec.lang=lang;rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
-    rec.onstart=()=>emit('listening');
-    rec.onresult=e=>{let interim='';
-      for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];const tx=r[0].transcript.trim();
-        if(r.isFinal){if(tx)H.f.forEach(h=>h({text:tx}));}else interim+=' '+r[0].transcript;}
-      interim=interim.trim();if(interim)H.p.forEach(h=>h({text:interim}));};
+    rec.onstart=()=>{words=[];used=0;heard=false;emit('listening');};
+    rec.onresult=e=>{words=joinResults(e.results);const tx=fresh();if(tx){heard=true;H.p.forEach(h=>h({text:tx}));}};
     rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;say('Mikrofonga ruxsat bering: manzil satridagi 🔒 belgisi → Ruxsatlar → Mikrofon.');}};
     rec.onend=()=>{
-      if(want){setTimeout(()=>{if(!want)return finish();try{rec.start();}catch(e){finish();}},250);return;}   // Android stops after silence: restart
-      finish();};
+      const tx=fresh();words=[];used=0;
+      if(tx)H.f.forEach(h=>h({text:tx}));
+      if(paused){emit('paused');return;}
+      if(want&&keep){
+        // Android beeps on every restart. Restart only a few times in silence, then wait for a tap.
+        empty=heard?0:empty+1;
+        if(empty>=3){want=false;empty=0;return finish('silence');}
+        clearTimeout(restartT);
+        restartT=setTimeout(()=>{if(!want||paused)return;try{rec.start();}catch(e){finish('error');}},300);
+        return;
+      }
+      want=false;finish('ended');
+    };
   }
-  function finish(){emit('idle','stopped');if(endWait){endWait();endWait=null;}}
+  function finish(reason){emit('idle',reason);if(endWait){endWait();endWait=null;}}
   return{
-    start(){want=true;if(!rec)make();try{rec.start();}catch(e){/* already running */}return Promise.resolve();},
-    setLang(l){lang=l;if(!rec)return;rec.lang=l;if(want){try{rec.abort();}catch(e){}}},   // onend restarts it in the new language
-    stop(){want=false;return new Promise(res=>{endWait=res;try{rec&&rec.stop();}catch(e){res();}setTimeout(res,1500);});},
+    start(opt){want=true;paused=false;keep=!!(opt&&opt.keep);empty=0;if(!rec)make();try{rec.start();}catch(e){/* already running */}return Promise.resolve();},
+    pause(){if(paused||!want)return;paused=true;clearTimeout(restartT);try{rec&&rec.abort();}catch(e){}},
+    resume(){if(!paused)return;paused=false;want=true;empty=0;try{rec.start();}catch(e){}},
+    mark(){used=words.length;},                   // forget what was heard so far in this session
+    setLang(l){lang=l;if(!rec)return;rec.lang=l;if(want&&!paused){heard=true;try{rec.abort();}catch(e){}}},   // onend restarts it in the new language
+    stop(){want=false;paused=false;clearTimeout(restartT);return new Promise(res=>{endWait=res;try{rec&&rec.stop();}catch(e){res();}setTimeout(res,1500);});},
     onPartial(h){H.p.push(h);},onFinal(h){H.f.push(h);},onState(h){H.s.push(h);}
   };
 }
@@ -671,11 +727,11 @@ if(dict){
   $('mic').hidden=false;$('hfBtn').hidden=false;$('langB').hidden=false;
   dict.onPartial(({text})=>{if(hf)return hfText(text,false);t.value=base+text;});
   dict.onFinal(({text})=>{if(hf)return hfText(text,true);base=(base+text).trim()+' ';t.value=base;});
-  dict.onState(({state})=>{listening=state==='listening';document.body.classList.toggle('listen',listening);
-    if(hf){ if(!listening)hfLost(); else {$('hfGo').hidden=true;hfSet(hfMode==='off'?'listen':hfMode);} return; }
+  dict.onState(({state,reason})=>{listening=state==='listening';document.body.classList.toggle('listen',listening);
+    if(hf){ if(state==='idle')hfLost(); else if(listening){$('hfGo').hidden=true;if(hfMode==='off')hfSet('listen');} return; }
     $('mic').classList.toggle('on',listening);
-    say(listening?'Gapiring… tugatgach mikrofonni yana bosing.':'');
-    if(!listening){t.value=base.trim()||t.value;if(autoSend&&t.value.trim())send();autoSend=false;}});
+    say(listening?'Gapiring… jim bo\'lsangiz, o\'zi yuboriladi.':'');
+    if(state==='idle'){t.value=base.trim()||t.value;if((autoSend||reason==='ended')&&t.value.trim())send();autoSend=false;}});
 }
 
 /* ===== hands-free mode =====
@@ -684,14 +740,14 @@ if(dict){
 let hf=false,hfMode='off',hfBuf='',hfPart='',hfTimer=null,hfSpkTimer=null,hfListenAt=0,stopInReply=false,wake=null;
 const STOPW=/(^|[^a-z'])(stop|to'?xta|стоп)([^a-z]|$)/i;
 const STOP_ONLY=/^\W*(stop|to'?xta|стоп)\W*$/i;
-const HF_LABEL={listen:['Sizni tinglayapman…','Gapiring. Jim bo\'lsangiz, o\'zi yuboradi'],think:['O\'ylayapti…','Bir soniya'],speak:['Gapiryapti','To\'xtatish uchun "Stop" deng'],lost:['Tinglash to\'xtadi','Davom etish uchun bosing']};
-function hfSet(m){hfMode=m;const p=$('hfp');p.dataset.m=m;let l=HF_LABEL[m]||HF_LABEL.listen;if(m==='think'||m==='speak')l=[C().name+' '+l[0].toLowerCase(),l[1]];
+const HF_LABEL={listen:['Sizni tinglayapman…','Gapiring. Jim bo\'lsangiz, o\'zi yuboradi'],think:['O\'ylayapti…','Bir soniya'],speak:['Gapiryapti','To\'xtatish uchun rasmga bosing'],lost:['Tinglash to\'xtadi','Davom etish uchun bosing']};
+function hfSet(m){hfMode=m;if(dict&&hf){if(m==='think'||m==='speak')dict.pause();else if(m==='listen')dict.resume();}const p=$('hfp');p.dataset.m=m;let l=HF_LABEL[m]||HF_LABEL.listen;if(m==='think'||m==='speak')l=[C().name+' '+l[0].toLowerCase(),l[1]];
   if(m==='listen'&&micLang==='uz')l=['O\'zbekcha tinglayapman…','Inglizchasini bilmagan gapingizni o\'zbekcha ayting'];$('hfState').textContent=l[0];$('hfHint').textContent=l[1];}
 async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen');}catch(e){wake=null;}}
 function hfStart(){
   if(!dict)return;
   stopSpeak();hf=true;hfBuf='';hfPart='';t.value='';
-  dict.start().catch(e=>{if(e&&e.code==='not_granted'){say('Mikrofonga ruxsat berilmadi.');hfEnd();}else hfLost();});
+  dict.start({keep:true}).catch(e=>{if(e&&e.code==='not_granted'){say('Mikrofonga ruxsat berilmadi.');hfEnd();}else hfLost();});
   try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(' '));}catch(e){}
   keepAwake();
   $('hfp').hidden=false;$('hfGo').hidden=true;$('hfBtn').setAttribute('aria-pressed','true');
@@ -705,12 +761,12 @@ function hfEnd(){
   try{wake&&wake.release();}catch(e){}wake=null;
   $('hfp').hidden=true;$('hfBtn').setAttribute('aria-pressed','false');t.value='';say('');
 }
-function hfLost(){ if(!hf)return; $('hfGo').hidden=false; $('hfState').textContent=HF_LABEL.lost[0]; $('hfHint').textContent=HF_LABEL.lost[1]; }
-function hfToListen(){ if(!hf)return; clearTimeout(hfSpkTimer);hfBuf='';hfPart='';t.value='';hfListenAt=Date.now();hfSet('listen'); }
+function hfLost(){ if(!hf||hfMode==='think'||hfMode==='speak')return; $('hfGo').hidden=false; $('hfState').textContent=HF_LABEL.lost[0]; $('hfHint').textContent=HF_LABEL.lost[1]; }
+function hfToListen(){ if(!hf)return; clearTimeout(hfSpkTimer);hfBuf='';hfPart='';t.value='';hfListenAt=Date.now();if(dict)dict.mark();hfSet('listen'); }
 function hfText(text,final){
   if(hfMode==='speak'){ if(!stopInReply&&STOPW.test(text)){try{speechSynthesis.cancel();}catch(e){} hfToListen();} return; }
   if(hfMode!=='listen')return;
-  if(Date.now()-hfListenAt<1200)return;           // tail of Sam's own voice
+  if(Date.now()-hfListenAt<500)return;            // tail of Sam's own voice
   if(final){hfBuf=(hfBuf+' '+text).trim();hfPart='';}else hfPart=text;
   t.value=(hfBuf+' '+hfPart).trim();
   clearTimeout(hfTimer);hfTimer=setTimeout(hfSubmit,1800);
@@ -722,6 +778,7 @@ function hfSubmit(){
   // voice commands: say "Uzbek" / "o'zbekcha" to ask in Uzbek, "English" / "inglizcha" to go back
   if(micLang==='en'&&/^\W*(in\s+)?(uzbek|o'?zbekcha|ozbekcha)\W*$/i.test(s)){t.value='';setMicLang('uz');return;}
   if(micLang==='uz'&&/^\W*(inglizcha|english|ingliz\s+tilida)\W*$/i.test(s)){t.value='';setMicLang('en');return;}
+  if(dict)dict.mark();
   t.value=s;hfSet('think');send();
 }
 function setMicLang(l){
@@ -746,7 +803,8 @@ function hfSpeak(text,uz,hint,teach){
 }
 $('hfBtn').onclick=()=>hf?hfEnd():hfStart();
 $('hfEnd').onclick=hfEnd;
-$('hfGo').onclick=()=>{ dict.start().catch(()=>{}); keepAwake(); $('hfGo').hidden=true; hfToListen(); };
+$('hfGo').onclick=()=>{ dict.start({keep:true}).catch(()=>{}); keepAwake(); $('hfGo').hidden=true; hfToListen(); };
+$('hfAv').onclick=()=>{ if(hf&&hfMode==='speak'){try{speechSynthesis.cancel();}catch(e){} hfToListen();} };
 document.addEventListener('visibilitychange',()=>{if(hf&&document.visibilityState==='visible'&&!wake)keepAwake();});
 
 drawMem();

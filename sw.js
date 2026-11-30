@@ -1,10 +1,10 @@
 // English Friend — service worker (M.Subxonov)
 // Keeps the app opening without internet; always tries the newest version first.
 // Only the app's own files are cached. Gemini requests and your data are never cached here.
-const V = 'ef-v1';
+const V = 'ef-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest',
-  './icon-96.png', './icon-192.png', './icon-512.png',
-  './maskable-192.png', './maskable-512.png', './apple-180.png'];
+  './icons/icon-96.png', './icons/icon-192.png', './icons/icon-512.png',
+  './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
